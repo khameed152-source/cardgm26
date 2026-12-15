@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f3d2e" />
+  <title>320 Card Game Scoreboard & Archive</title>
+  <style>
+    :root {
+      --bg: #eef2ef;
+      --card: #ffffff;
+      --felt: #0f3d2e;
+      --primary: #0f6b4a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --gold: #eab308;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      background: var(--bg); color: var(--text); margin: 0;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+               max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      -webkit-tap-highlight-color: transparent;
+    }
+    .container { max-width: 1000px; margin: 0 auto; width: 100%; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 14px;
+    }
+    .card.header { background: var(--felt); color: #fff; }
+    .card.header h1 { color: #fff; }
+    h1 { font-size: 22px; line-height: 1.25; margin: 0 0 14px; }
+    h2 { font-size: 18px; line-height: 1.3; margin: 0 0 10px; }
+    h3 { font-size: 16px; margin: 0 0 8px; }
+    .rules { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+
+    .starter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
+    .starter-bar label { font-weight: 700; }
+    .starter-bar select { min-width: 150px; }
+    .starter-say { background: #f59e0b; color: #1f2937; font-weight: 700; }
+    .starter-mark { color: #d97706; font-weight: 800; }
+    table.score td.pts .starter-mark { margin-right: 2px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select, button {
+      padding: 12px 14px; border-radius: 8px; border: 1px solid #cbd5e1;
+      font-size: 16px; min-height: 46px; max-width: 100%;
+    }
+    input, select { background: #fff; color: var(--text); }
+    input:focus, select:focus, button:focus-visible { outline: 3px solid rgba(15,107,74,.35); outline-offset: 1px; }
+    button {
+      background: var(--primary); color: #fff; border: none; cursor: pointer;
+      font-weight: 600; touch-action: manipulation;
+    }
+    button:active:not(:disabled) { transform: scale(.98); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.danger { background: var(--danger); }
+    button.secondary { background: #475569; }
+    .row input[type="text"] { flex: 1 1 200px; min-width: 0; }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { background: rgba(255,255,255,.14); color: #fff; padding: 12px 8px; font-size: 15px; }
+    .tab-btn.active { background: #fff; color: var(--felt); }
+
+    .meta-bar {
+      font-size: 13px; background: rgba(255,255,255,.12); color: #e6f2ec;
+      padding: 10px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 4px;
+      word-break: break-word;
+    }
+
+    .alert-box {
+      background: #fef2f2; border-left: 4px solid var(--danger); color: #991b1b;
+      padding: 12px 16px; border-radius: 8px; margin-bottom: 14px; display: none; font-weight: 500;
+    }
+    .winner-banner {
+      background: linear-gradient(135deg, #fef9c3, #fde047); border: 2px solid var(--gold);
+      color: #713f12; padding: 16px; border-radius: 12px; margin-bottom: 14px;
+      display: none; font-size: 17px; font-weight: 700; text-align: center; line-height: 1.4;
+    }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-block; white-space: nowrap; }
+    .badge-active { background: #dcfce7; color: var(--success); }
+    .badge-out { background: #fee2e2; color: var(--danger); }
+    .badge-warn { background: #fef3c7; color: var(--warning); }
+    .badge-winner { background: #fef08a; color: #854d0e; border: 1px solid var(--gold); }
+
+    /* ---------- tables (desktop) ---------- */
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { padding: 10px 12px; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-weight: 600; font-size: 14px; }
+    td select { width: 100%; min-width: 190px; }
+    td input[type="number"] { width: 100px; }
+
+    .round-block { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .round-block-header {
+      background: var(--felt); color: #fff; padding: 10px 14px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .round-block-header small { font-size: 12px; font-weight: 400; opacity: .85; }
+    .round-block table { margin-top: 0; border: none; }
+    .match-head {
+      margin: 16px 0 10px; padding: 10px 12px; background: #ecfdf5;
+      border-left: 4px solid var(--primary); border-radius: 6px; font-size: 14px;
+      display: flex; flex-wrap: wrap; gap: 4px 14px; word-break: break-word;
+    }
+
+    /* ---------- score sheet matrix: players = columns, rounds = rows ---------- */
+    .sheet-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+    table.score { margin-top: 0; width: auto; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+    table.score th, table.score td {
+      padding: 9px 12px; text-align: center; white-space: nowrap;
+      border: none; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    table.score thead th { background: var(--felt); color: #fff; font-size: 15px; border-right: 2px solid rgba(255,255,255,.35); }
+    table.score thead tr:nth-child(2) th { background: #14573f; font-size: 12px; font-weight: 600; border-right: 1px solid rgba(255,255,255,.2); }
+    table.score thead tr:nth-child(2) th:nth-child(even) { border-right: 2px solid rgba(255,255,255,.35); }
+    table.score .rnd { position: sticky; left: 0; z-index: 2; background: #f1f5f9; text-align: left; font-weight: 700; }
+    table.score thead .rnd { background: var(--felt); color: #fff; z-index: 3; }
+    table.score td.pts { color: var(--muted); font-size: 14px; background: #fff; }
+    table.score td.tot { font-weight: 800; font-size: 17px; background: #f8fafc; border-right: 2px solid #94a3b8; }
+    table.score td.pts.win { color: var(--success); font-weight: 700; }
+    table.score td.pts.drop { color: var(--warning); font-weight: 700; }
+    table.score td.na { color: #cbd5e1; background: #f8fafc; }
+    table.score td.tot.out { background: #fee2e2; color: var(--danger); }
+    table.score td.tot.champ { background: #fef08a; color: #854d0e; }
+    table.score tfoot td, table.score tfoot th { background: #ecfdf5; font-weight: 800; font-size: 17px; border-top: 2px solid var(--primary); border-right: 2px solid #94a3b8; }
+    table.score tfoot td.out { background: #fee2e2; color: var(--danger); }
+    table.score tfoot td.champ { background: #fef08a; color: #854d0e; }
+    table.score tfoot .rnd { background: #d1fae5; }
+    .score-legend { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+    .match-head .del-btn {
+      margin-left: auto; min-height: 36px; padding: 6px 12px; font-size: 14px;
+      background: var(--danger); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px 8px; text-align: center; }
+    .stat-box .num { font-size: 24px; font-weight: 800; color: var(--primary); }
+    .stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .empty { color: var(--muted); font-size: 14px; margin: 0; }
+
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .filters select, .filters button { width: 100%; }
+
+    /* ---------- modal (replaces alert/confirm, which fail in many APK WebViews) ---------- */
+    .modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 50;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal[hidden] { display: none; }
+    .modal-box { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 380px; }
+    .modal-box p { white-space: pre-line; line-height: 1.5; margin: 0 0 16px; }
+    .modal-box .row button { flex: 1; }
+
+    table.score td.pts.quit { color: #475569; font-weight: 700; background: #e2e8f0; }
+    table.score td.tot.quit, table.score tfoot td.quit { background: #e2e8f0; color: #475569; }
+    .badge-quit { background: #e2e8f0; color: #475569; border: 1px solid #94a3b8; }
+
+    /* ---------- edit-a-round ---------- */
+    .modal-box.wide { max-width: 460px; max-height: 90vh; overflow-y: auto; }
+    .modal-box h3 { margin: 0 0 6px; }
+    .er-hint { font-size: 13px; color: var(--muted); margin: 0 0 12px; white-space: normal; }
+    .er-row { display: grid; grid-template-columns: 1fr 1.4fr 80px; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .er-row select, .er-row input { width: 100%; min-width: 0; }
+    .er-err { color: var(--danger); font-weight: 600; margin: 0 0 10px; display: none; }
+    table.score td.pts.editable, table.score th.rnd.editable { cursor: pointer; }
+    table.score td.pts.editable:hover, table.score th.rnd.editable:hover { background: #fef9c3; }
+
+    /* ---------- MOBILE ---------- */
+    @media (max-width: 700px) {
+      .card { padding: 14px; border-radius: 12px; }
+      h1 { font-size: 20px; }
+      .row > button { flex: 1 1 140px; }
+
+      /* every table becomes a stack of labelled rows */
+      table.stack, table.stack tbody { display: block; }
+      table.stack thead { display: none; }
+      table.stack tr {
+        display: block; background: #fff; border: 1px solid var(--border);
+        border-radius: 10px; margin-bottom: 10px; padding: 4px 12px; overflow: hidden;
+      }
+      .round-block table.stack tr { border: none; border-bottom: 1px solid var(--border); border-radius: 0; margin: 0; }
+      .round-block table.stack tr:last-child { border-bottom: none; }
+      table.stack td {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        border: none; padding: 8px 0; text-align: right; font-size: 15px;
+      }
+      table.stack td + td { border-top: 1px dashed var(--border); }
+      table.stack td::before {
+        content: attr(data-label); font-size: 12px; font-weight: 600; color: var(--muted);
+        text-align: left; flex: 0 0 auto;
+      }
+      table.stack td.name { font-size: 18px; justify-content: flex-start; padding-top: 10px; }
+      table.stack td.name::before { content: none; }
+      /* controls span the full width */
+      table.stack td.ctl { flex-direction: column; align-items: stretch; text-align: left; gap: 6px; }
+      table.stack td.ctl select, table.stack td.ctl input[type="number"] { width: 100%; min-width: 0; }
+      table.stack td.ctl.hide-empty { display: none; }
+
+      /* keep the main action reachable while scrolling */
+      .sticky-actions {
+        position: sticky; bottom: max(8px, env(safe-area-inset-bottom));
+        background: var(--card); padding: 10px 0 0; margin-top: 8px; z-index: 5;
+      }
+      .sticky-actions button { width: 100%; box-shadow: 0 4px 14px rgba(15,61,46,.3); }
+      .filters { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header & Navigation Tabs -->
+    <div class="card header">
+      <h1>320 Card Game Scorekeeper</h1>
+      <div class="tabs">
+        <button id="tabLiveBtn" class="tab-btn active" onclick="switchView('live')">Live Match</button>
+        <button id="tabArchiveBtn" class="tab-btn" onclick="switchView('archive')">Archive & History</button>
+      </div>
+      <div class="meta-bar">
+        <span><strong>Current Match ID:</strong> <span id="gameIdDisplay"></span></span>
+        <span id="syncStatus">Google Sheet: Ready</span>
+        <span id="localStatus"></span>
+        <button id="syncNowBtn" class="secondary" style="display:none; min-height:36px; padding:6px 12px; font-size:14px; align-self:flex-start;" onclick="flushOutbox(true)">Sync now</button>
+      </div>
+    </div>
+
+    <!-- Alert & Winner Banners -->
+    <div id="winnerBanner" class="winner-banner"></div>
+    <div id="alertBox" class="alert-box"></div>
+
+    <!-- ==================== VIEW 1: LIVE MATCH ==================== -->
+    <div id="liveView">
+      <div class="card">
+        <div class="row">
+          <input type="text" id="playerName" placeholder="Enter player name" />
+          <button id="addPlayerBtn" onclick="addPlayer()">Add Player</button>
+          <button class="danger" onclick="resetGame()">New Game</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span id="roundHeader">Round 1</span> — Enter Round Scores</h2>
+        <p class="rules">
+          Rules: <strong>Round Winner (Declare) = 0 pts</strong> | Play = <strong>2–80 pts</strong> | Drop = <strong>20 pts</strong> | Middle Drop = <strong>40 pts</strong> (Max 3 continuous drops – playing a round resets the count) | Discontinue = player leaves the game | Out at <strong>320+ pts</strong> | Last player below 320 wins.
+        </p>
+
+        <div class="starter-bar">
+          <label for="starterSelect">▶ Round starts from:</label>
+          <select id="starterSelect" onchange="setStarter(this.value)"></select>
+          <button type="button" id="starterSayBtn" class="starter-say" onclick="announceAllScores()">🔊 Read all players' points</button>
+        </div>
+
+        <table class="stack">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Total Points</th>
+              <th>Rounds Played</th>
+              <th>Continuous Drops</th>
+              <th>Status</th>
+              <th>Round Action</th>
+              <th>Points</th>
+            </tr>
+          </thead>
+          <tbody id="playerTable"></tbody>
+        </table>
+
+        <div class="row sticky-actions">
+          <button id="submitRoundBtn" onclick="submitRound()">Submit Round & Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Current Match — Round-by-Round Score Sheet</h2>
+        <div id="roundTablesContainer">
+          <p class="empty">No rounds played yet.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: ARCHIVE BY DATE & PLAYER ==================== -->
+    <div id="archiveView" style="display: none;">
+      <div class="card">
+        <h2>Archived Games & Player History</h2>
+        <div class="filters">
+          <button class="secondary" onclick="fetchPastGames()">Sync Archive from Sheet</button>
+
+          <!-- Filter 1: Date -->
+          <select id="filterDateSelect" onchange="onDateFilterChange()">
+            <option value="">All Dates</option>
+          </select>
+
+          <!-- Filter 2: Specific Game on that Date -->
+          <select id="filterGameSelect" onchange="renderArchiveResults()">
+            <option value="">All Games (Matching Date)</option>
+          </select>
+
+          <!-- Filter 3: Player History -->
+          <select id="filterPlayerSelect" onchange="renderArchiveResults()">
+            <option value="">All Players</option>
+          </select>
+
+          <button class="secondary" onclick="clearArchiveFilters()">Reset Filters</button>
+        </div>
+
+        <!-- Player Career Summary (Appears when a Player is selected) -->
+        <div id="playerCareerSummary" style="display: none; margin-top: 18px;">
+          <h3 id="playerSummaryTitle">Player Career Summary</h3>
+          <div class="stats-grid" id="playerStatsGrid"></div>
+        </div>
+      </div>
+
+      <!-- Filtered Tabular Results -->
+      <div class="card">
+        <h2 id="archiveResultsHeading">Archived Round Results</h2>
+        <div id="archiveTablesContainer">
+          <p class="empty">Click "Sync Archive from Sheet" to load past games.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <p id="modalMsg"></p>
+      <div class="row">
+        <button class="secondary" id="modalCancel">Cancel</button>
+        <button id="modalOk">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal" hidden>
+    <div class="modal-box wide" role="dialog" aria-modal="true">
+      <h3 id="editTitle">Edit Round</h3>
+      <p class="er-hint">Fix a mistake: change the action or points. Totals for all later rounds update automatically.</p>
+      <div id="editBody"></div>
+      <p id="editErr" class="er-err"></p>
+      <div class="row">
+        <button class="secondary" onclick="closeEditRound()">Cancel</button>
+        <button onclick="saveEditRound()">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwcBFT7FgpJTx8IU2iFEI2ONOeDpHI41Y89HXAFrOJqjI3GkcE_j8ni5NHltM2vPnom/exec";
+
+    // Set to true ONLY after you add the delete handler to your Apps Script (see instructions).
+    // true = "Delete" also removes the match from Google Sheets (needs the updated Code.gs deployed).
+    // false = "Delete" removes a match from this device only.
+    const SHEET_DELETE_ENABLED = true;
+
+    const ELIMINATION_LIMIT = 320;
+    const MIN_ROUND_POINTS = 2;
+    const MAX_ROUND_POINTS = 80;
+    const DROP_PENALTY = 20;
+    const MIDDLE_DROP_PENALTY = 40;
+    const MAX_ALLOWED_DROPS = 3;
+    const SOUND_ENABLED = true;   // chime + spoken winner name after each round
+
+    function isDropAction(a) { return a === "drop" || a === "drop40"; }
+    function dropPoints(a) { return a === "drop40" ? MIDDLE_DROP_PENALTY : DROP_PENALTY; }
+
+    /* ==================== SOUND: announce the round winner ====================
+   Works in Chrome AND in Android WebView apps (AppsGeyser etc.):
+   - chime  = a generated WAV played through a normal <audio> element (WebAudio is unreliable in WebViews)
+   - speech = browser speechSynthesis when it really has voices, otherwise an online text-to-speech
+              fallback played through the same unlocked <audio> element                              */
+    let audioCtx = null;
+    let audioUnlocked = false;
+    let chimeUrl = null;
+    const sfx = new Audio();            // one element, unlocked once by a tap, then reused for everything
+    sfx.preload = "auto";
+    let speakQueue = [], speaking = false, speakToken = 0;
+
+    function makeChimeWav() {
+      const sr = 22050, notes = [523.25, 659.25, 783.99], step = 0.14, dur = 0.14 * 2 + 0.45;
+      const n = Math.floor(sr * dur), pcm = new Int16Array(n);
+      notes.forEach((f, k) => {
+        const t0 = k * step;
+        for (let i = Math.floor(t0 * sr); i < Math.min(n, Math.floor((t0 + 0.4) * sr)); i++) {
+          const t = i / sr - t0;
+          const env = Math.min(1, t / 0.02) * Math.exp(-t * 7);
+          const tri = (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * f * t));
+          pcm[i] += Math.round(tri * env * 0.35 * 32767);
+        }
+      });
+      const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+      w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, "data"); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, pcm[i], true);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+
+    function unlockAudio() {
+      try {
+        if (!audioUnlocked) {
+          // Must run inside a tap: a muted play() "blesses" the element so later (async) plays are allowed
+          sfx.muted = true;
+          sfx.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=";
+          const pr = sfx.play();
+          if (pr && pr.then) pr.then(() => { sfx.pause(); sfx.muted = false; audioUnlocked = true; }).catch(() => { sfx.muted = false; });
+          else { sfx.muted = false; audioUnlocked = true; }
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC && !audioCtx) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if (window.speechSynthesis) { window.speechSynthesis.getVoices(); }
+        if (!chimeUrl) chimeUrl = makeChimeWav();
+      } catch (e) {}
+    }
+    // unlock on the very first touch anywhere in the app
+    ["touchstart", "pointerdown", "click", "keydown"].forEach(ev =>
+      document.addEventListener(ev, function once() { unlockAudio(); if (audioUnlocked) document.removeEventListener(ev, once, true); }, true));
+
+    function playChime() {
+      try {
+        if (!chimeUrl) chimeUrl = makeChimeWav();
+        sfx.onended = null; sfx.onerror = null;
+        sfx.muted = false; sfx.volume = 1;
+        sfx.src = chimeUrl;
+        const pr = sfx.play();
+        if (pr && pr.catch) pr.catch(() => playChimeWebAudio());
+      } catch (e) { playChimeWebAudio(); }
+    }
+    function playChimeWebAudio() {
+      try {
+        if (!audioCtx) return;
+        const t0 = audioCtx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "triangle"; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t0 + i * 0.14);
+          g.gain.exponentialRampToValueAtTime(0.3, t0 + i * 0.14 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.14 + 0.35);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0 + i * 0.14); o.stop(t0 + i * 0.14 + 0.4);
+        });
+      } catch (e) {}
+    }
+
+    function nativeSpeechWorks() {
+      try { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance && window.speechSynthesis.getVoices().length > 0); }
+      catch (e) { return false; }
+    }
+    // Split text into <=180 char pieces (online TTS limit), breaking at sentence ends
+    function chunkText(t) {
+      const parts = t.match(/[^.!?]+[.!?]*/g) || [t], out = [];
+      let cur = "";
+      parts.forEach(p => {
+        if ((cur + p).length > 180) { if (cur) out.push(cur.trim()); cur = p; } else cur += p;
+      });
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    }
+    function speakNext(token) {
+      if (token !== speakToken) return;
+      const piece = speakQueue.shift();
+      if (!piece) { speaking = false; return; }
+      speaking = true;
+      sfx.muted = false; sfx.volume = 1;
+      sfx.onended = () => speakNext(token);
+      sfx.onerror = () => speakNext(token);
+      sfx.src = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=" + encodeURIComponent(piece);
+      const pr = sfx.play();
+      if (pr && pr.catch) pr.catch(() => speakNext(token));
+    }
+    function speakOnline(text) {
+      speakToken++;
+      speakQueue = chunkText(text);
+      speakNext(speakToken);
+    }
+
+    function announce(text) {
+      if (!SOUND_ENABLED) return;
+      playChime();
+      setTimeout(() => {
+        try {
+          if (nativeSpeechWorks()) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.rate = 0.95; u.volume = 1; u.lang = "en-US";
+            window.speechSynthesis.speak(u);
+          } else {
+            speakOnline(text);   // Android WebView has no built-in voices -> online voice (needs internet)
+          }
+        } catch (e) { try { speakOnline(text); } catch (e2) {} }
+      }, 900);   // after the chime
+    }
+
+    let currentGameId = generateGameId();
+    let round = 1;
+    let players = [];
+    let history = [];
+    let gameOver = false;
+    let cachedSheetRows = [];
+    let winnerText = "";
+    let starterId = null;   // player who starts the current round (marked with *)
+
+    /* ==================== LOCAL STORE (works with no connection) ==================== */
+    // Everything is written to this device FIRST. Google Sheets is a background sync.
+    const LS = { live: "s320.live.v1", outbox: "s320.outbox.v1", archive: "s320.archive.v1", deleted: "s320.deleted.v1" };
+
+    const storage = (() => {
+      try {
+        const k = "__s320_test__";
+        localStorage.setItem(k, "1");
+        localStorage.removeItem(k);
+        return localStorage;
+      } catch (e) {
+        // Storage blocked: fall back to memory so the app still runs (data lost on close)
+        const mem = {};
+        return {
+          volatile: true,
+          getItem: k => (k in mem ? mem[k] : null),
+          setItem: (k, v) => { mem[k] = String(v); },
+          removeItem: k => { delete mem[k]; }
+        };
+      }
+    })();
+
+    let storageWarned = false;
+    function storeGet(key, fallback) {
+      try {
+        const raw = storage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    }
+    function storeSet(key, value) {
+      try { storage.setItem(key, JSON.stringify(value)); return true; }
+      catch (e) {
+        if (!storageWarned) {
+          storageWarned = true;
+          showAlert("⚠️ Could not save to this device's storage (it may be full).");
+        }
+        return false;
+      }
+    }
+
+    // --- current (live) game: survives refresh, app close, and no signal ---
+    function saveLiveState() {
+      storeSet(LS.live, { currentGameId, round, players, history, gameOver, winnerText, starterId });
+    }
+    function restoreLiveState() {
+      const st = storeGet(LS.live, null);
+      if (!st || !st.currentGameId || !Array.isArray(st.players) || !Array.isArray(st.history)) return;
+      currentGameId = st.currentGameId;
+      round = Number(st.round) || 1;
+      players = st.players;
+      history = st.history;
+      gameOver = !!st.gameOver;
+      winnerText = st.winnerText || "";
+      starterId = st.starterId == null ? null : st.starterId;
+      if (gameOver && winnerText) showWinnerBanner(winnerText);
+    }
+
+    // --- local archive: every round ever played here + everything synced from the sheet ---
+    function rowKey(r) { return `${r.gameId}|${r.round}|${r.player}`; }
+
+    function recordToRow(gameId, rec) {
+      const dt = String(rec.dateTime || "");
+      const sp = dt.indexOf(" ");
+      return {
+        gameId,
+        date: sp > -1 ? dt.slice(0, sp) : dt,
+        time: sp > -1 ? dt.slice(sp + 1) : "",
+        round: rec.round,
+        player: rec.player,
+        action: rec.action,
+        points: rec.points,
+        total: rec.total,
+        status: rec.status,
+        starter: !!rec.starter
+      };
+    }
+
+    // Union of both lists (later list wins on duplicates). Never drops local rows.
+    function mergeRows(base, incoming) {
+      const map = new Map();
+      const dead = new Set(storeGet(LS.deleted, []));   // matches the user deleted: never bring them back
+      [...base, ...incoming].forEach(r => {
+        if (!r || dead.has(r.gameId)) return;
+        const old = map.get(rowKey(r));
+        if (old && old.starter && !r.starter) r.starter = true;   // sheet rows don't carry the * mark: keep the local one
+        map.set(rowKey(r), r);
+      });
+      return Array.from(map.values()).sort((a, b) => {
+        const ga = String(a.gameId || ""), gb = String(b.gameId || "");
+        if (ga !== gb) return ga < gb ? -1 : 1;
+        return Number(a.round) - Number(b.round);
+      });
+    }
+
+    function saveRoundLocally(gameId, records, completedRound) {
+      // 1) archive copy (so History works offline)
+      const rows = records.map(r => recordToRow(gameId, r));
+      cachedSheetRows = mergeRows(storeGet(LS.archive, []), rows);
+      storeSet(LS.archive, cachedSheetRows);
+      // 2) outbox entry (waits here until Google Sheets confirms reachable)
+      const outbox = storeGet(LS.outbox, []);
+      outbox.push({
+        id: `${gameId}#${completedRound}`,
+        gameId,
+        round: completedRound,
+        records: JSON.parse(JSON.stringify(records)),
+        queuedAt: Date.now()
+      });
+      storeSet(LS.outbox, outbox);
+    }
+
+    function switchView(view) {
+      document.getElementById("liveView").style.display = view === "live" ? "block" : "none";
+      document.getElementById("archiveView").style.display = view === "archive" ? "block" : "none";
+      document.getElementById("tabLiveBtn").classList.toggle("active", view === "live");
+      document.getElementById("tabArchiveBtn").classList.toggle("active", view === "archive");
+
+      if (view === "archive" && cachedSheetRows.length === 0) {
+        fetchPastGames();
+      }
+    }
+
+    function generateGameId() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `GAME-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    }
+
+    function getFormattedDateTime() {
+      const now = new Date();
+      const date = now.toLocaleDateString("en-CA");
+      const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return `${date} ${time}`;
+    }
+
+    function showAlert(msg) {
+      const box = document.getElementById("alertBox");
+      box.textContent = msg;
+      box.style.display = "block";
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function askConfirm(msg, okLabel = "OK", cancelLabel = "Cancel") {
+      return new Promise(resolve => {
+        const modal = document.getElementById("modal");
+        const ok = document.getElementById("modalOk");
+        const cancel = document.getElementById("modalCancel");
+        document.getElementById("modalMsg").textContent = msg;
+        ok.textContent = okLabel; cancel.textContent = cancelLabel;
+        modal.hidden = false;
+        const done = v => { modal.hidden = true; ok.onclick = cancel.onclick = null; resolve(v); };
+        ok.onclick = () => done(true);
+        cancel.onclick = () => done(false);
+      });
+    }
+
+    function clearAlert() {
+      const box = document.getElementById("alertBox");
+      box.style.display = "none";
+      box.textContent = "";
+    }
+
+    function showWinnerBanner(text) {
+      const banner = document.getElementById("winnerBanner");
+      winnerText = text;
+      banner.innerHTML = text;
+      banner.style.display = "block";
+    }
+
+    function addPlayer() {
+      clearAlert();
+      if (gameOver) {
+        showAlert("Game is over. Click 'New Game' to start a fresh match.");
+        return;
+      }
+
+      const input = document.getElementById("playerName");
+      const name = input.value.trim();
+      if (!name) return;
+
+      if (players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+        showAlert(`Player "${name}" already exists.`);
+        return;
+      }
+
+      players.push({
+        id: Date.now() + Math.random(),
+        name,
+        total: 0,
+        roundsPlayed: 0,
+        drops: 0,
+        isOut: false,
+        quit: false,
+        isWinner: false
+      });
+
+      input.value = "";
+      saveLiveState();
+      render();
+    }
+
+    /* ==================== ROUND STARTER (* mark + announce) ==================== */
+    function activeList() { return players.filter(p => !p.isOut && !p.quit); }
+    function ensureStarter() {
+      const act = activeList();
+      if (!act.length || gameOver) { starterId = null; return null; }
+      if (!act.some(p => p.id === starterId)) starterId = act[0].id;
+      return act.find(p => p.id === starterId);
+    }
+    function nextStarterAfter(prevId) {
+      const n = players.length;
+      let i = players.findIndex(p => p.id === prevId);
+      for (let k = 1; k <= n; k++) {
+        const p = players[(i + k + n) % n];
+        if (p && !p.isOut && !p.quit) return p.id;
+      }
+      return null;
+    }
+    function setStarter(val) {
+      const p = players.find(x => String(x.id) === String(val));
+      if (!p) return;
+      starterId = p.id;
+      saveLiveState();
+      render();
+    }
+    function starterSentence(p) {
+      return `Round ${round} starts from ${p.name}. Current total ${p.total} points.`;
+    }
+    // Speaks every active player's name with their current total (lowest score first, same as the table)
+    function allScoresSentence() {
+      const act = activeList().sort((a, b) => a.total - b.total);
+      if (!act.length) return "";
+      const parts = act.map(p => `${p.name}, ${p.total} points`);
+      const st = ensureStarter();
+      return `Round ${round}. ` + (st ? `${st.name} starts. ` : "") + parts.join(". ") + ".";
+    }
+    function announceAllScores() {
+      unlockAudio();
+      const text = allScoresSentence();
+      if (text) announce(text);
+    }
+    function renderStarter() {
+      const sel = document.getElementById("starterSelect");
+      const btn = document.getElementById("starterSayBtn");
+      if (!sel || !btn) return;
+      const cur = ensureStarter();
+      sel.innerHTML = activeList().map(p =>
+        `<option value="${p.id}" ${cur && p.id === cur.id ? "selected" : ""}>${escHtml(p.name)}</option>`).join("");
+      sel.disabled = !cur;
+      btn.disabled = !cur;
+    }
+
+    function handleActionChange(playerId) {
+      const action = document.getElementById(`action-${playerId}`).value;
+      const ptsInput = document.getElementById(`pts-${playerId}`);
+      const player = players.find(p => p.id === playerId);
+
+      if (action === "declare") {
+        ptsInput.value = 0;
+        ptsInput.disabled = true;
+
+        players.forEach(p => {
+          if (p.id !== playerId && !p.isOut && !p.quit) {
+            const otherSelect = document.getElementById(`action-${p.id}`);
+            const otherPts = document.getElementById(`pts-${p.id}`);
+            if (otherSelect && otherSelect.value === "declare") {
+              otherSelect.value = "play";
+              otherPts.value = "";
+              otherPts.disabled = false;
+            }
+          }
+        });
+      } else if (action === "quit") {
+        ptsInput.value = "";
+        ptsInput.disabled = true;
+        showAlert(`🚪 ${player.name} will be marked as DISCONTINUED when you submit this round. Their score stays on the sheet and they play no more rounds.`);
+      } else if (isDropAction(action)) {
+        ptsInput.value = dropPoints(action);
+        ptsInput.disabled = true;
+        if (player.drops >= MAX_ALLOWED_DROPS) {
+          showAlert(`⚠️ ALERT: ${player.name} has already dropped ${player.drops} rounds! Dropping again exceeds the 3-round drop limit.`);
+        }
+      } else {
+        ptsInput.value = "";
+        ptsInput.disabled = false;
+      }
+    }
+
+    async function submitRound() {
+      clearAlert();
+      if (gameOver) return;
+      unlockAudio();   // user tapped Submit: allow sound
+
+      const activePlayers = players.filter(p => !p.isOut && !p.quit);
+      if (activePlayers.length < 2) {
+        showAlert("Add at least 2 active players to play a round.");
+        return;
+      }
+
+      const declarers = activePlayers.filter(
+        p => document.getElementById(`action-${p.id}`).value === "declare"
+      );
+
+      if (declarers.length === 0) {
+        showAlert("Select one player as 'Round Winner / Declare (0 pts)' for this round.");
+        return;
+      }
+      if (declarers.length > 1) {
+        showAlert("Only ONE player can win a round with 0 points.");
+        return;
+      }
+
+      for (const p of activePlayers) {
+        const action = document.getElementById(`action-${p.id}`).value;
+        const ptsVal = Number(document.getElementById(`pts-${p.id}`).value);
+
+        if (action === "play") {
+          if (isNaN(ptsVal) || ptsVal < MIN_ROUND_POINTS || ptsVal > MAX_ROUND_POINTS) {
+            showAlert(`Invalid points for ${p.name}: Must be between ${MIN_ROUND_POINTS} and ${MAX_ROUND_POINTS}.`);
+            return;
+          }
+        } else if (isDropAction(action)) {
+          if (p.drops >= MAX_ALLOWED_DROPS) {
+            const proceed = await askConfirm(
+              `🚨 DROP LIMIT ALERT: ${p.name} has already used all ${MAX_ALLOWED_DROPS} drops!\n\nClick OK to allow an extra drop (+${dropPoints(action)} pts), or Cancel to change their action.`
+            );
+            if (!proceed) return;
+          }
+        }
+      }
+
+      // ---- Review step: lets you fix a mistake before anything is saved ----
+      const lines = activePlayers.map(p => {
+        const a = document.getElementById(`action-${p.id}`).value;
+        const v = Number(document.getElementById(`pts-${p.id}`).value);
+        if (a === "declare") return `🏆 ${p.name}: Round Winner (0)`;
+        if (a === "quit") return `🚪 ${p.name}: DISCONTINUES (leaves the game)`;
+        if (isDropAction(a)) return `⤵ ${p.name}: Drop +${dropPoints(a)}`;
+        return `• ${p.name}: ${v} pts`;
+      });
+      const okToSave = await askConfirm(
+        `Check Round ${round} before saving:\n\n${lines.join("\n")}\n\nWrong something? Tap "Edit" and change the points.`,
+        "Confirm & Submit", "Edit"
+      );
+      if (!okToSave) return;
+
+      const roundStarterId = ensureStarter() ? starterId : null;
+      const roundRecords = [];
+      const timestampLabel = getFormattedDateTime();
+
+      for (const p of activePlayers) {
+        const action = document.getElementById(`action-${p.id}`).value;
+        let pts = 0;
+        let actionLabel = "";
+
+        if (action === "declare") {
+          pts = 0;
+          actionLabel = "Round Winner (0 pts)";
+        } else if (action === "quit") {
+          pts = 0;
+          p.quit = true;
+          actionLabel = "Discontinued";
+        } else if (isDropAction(action)) {
+          pts = dropPoints(action);
+          p.drops += 1;   // consecutive drops
+          actionLabel = action === "drop40" ? `Drop 40 (${p.drops}/3)` : `Drop (${p.drops}/3)`;
+        } else {
+          pts = Number(document.getElementById(`pts-${p.id}`).value);
+          actionLabel = "Played";
+        }
+
+        // A non-drop round (played / declared) breaks the drop streak: counter restarts from 0
+        if (!isDropAction(action)) p.drops = 0;
+
+        p.total += pts;
+        if (!p.quit) p.roundsPlayed += 1;
+
+        if (!p.quit && p.total >= ELIMINATION_LIMIT) {
+          p.isOut = true;
+        }
+
+        const record = {
+          dateTime: timestampLabel,
+          round,
+          player: p.name,
+          action: actionLabel,
+          points: pts,
+          total: p.total,
+          status: p.quit ? "DISCONTINUED" : (p.isOut ? "OUT (320+)" : "Active"),
+          starter: p.id === roundStarterId
+        };
+
+        history.push(record);
+        roundRecords.push(record);
+      }
+
+      const remainingActive = players.filter(p => !p.isOut && !p.quit);
+
+      if (remainingActive.length === 1) {
+        const champ = remainingActive[0];
+        champ.isWinner = true;
+        gameOver = true;
+        const champRecord = roundRecords.find(r => r.player === champ.name);
+        if (champRecord) champRecord.status = "FINAL GAME WINNER";
+        showWinnerBanner(`🏆 GAME OVER after ${round} Rounds! ${champ.name} wins with ${champ.total} points!`);
+      } else if (remainingActive.length === 0) {
+        const contenders = activePlayers.filter(p => !p.quit).length ? activePlayers.filter(p => !p.quit) : activePlayers;
+        const lowestTotal = Math.min(...contenders.map(p => p.total));
+        const winners = contenders.filter(p => p.total === lowestTotal);
+        winners.forEach(w => {
+          w.isWinner = true;
+          w.isOut = false;
+          w.quit = false;
+          const rec = roundRecords.find(r => r.player === w.name);
+          if (rec) rec.status = "FINAL GAME WINNER (Lowest Score)";
+        });
+        gameOver = true;
+        const names = winners.map(w => w.name).join(" & ");
+        showWinnerBanner(`🏆 GAME OVER after ${round} Rounds! ${names} wins with the lowest score (${lowestTotal} pts)!`);
+      }
+
+      const completedRound = round;
+      const roundWinner = activePlayers.find(
+        p => roundRecords.some(r => r.player === p.name && r.points === 0 && r.action.startsWith("Round Winner"))
+      );
+      let speech = roundWinner ? `${roundWinner.name} wins round ${completedRound}` : "";
+      if (gameOver) {
+        const champs = players.filter(p => p.isWinner).map(p => p.name).join(" and ");
+        if (champs) speech += `. ${champs} wins the game!`;
+      }
+      round += 1;
+      // next round starts from the next active player (can be changed in the dropdown)
+      starterId = gameOver ? null : nextStarterAfter(roundStarterId);
+      const nextStarter = ensureStarter();
+      if (nextStarter) speech += `${speech ? ". " : ""}Round ${round} starts from ${nextStarter.name}.`;   // no points here: points are read only by the button
+      if (speech) announce(speech);
+
+      // Reset every player's inputs for the next round (back to "Play Round", points empty)
+      players.forEach(p => {
+        const a = document.getElementById(`action-${p.id}`), v = document.getElementById(`pts-${p.id}`);
+        if (a) a.value = "play";
+        if (v) { v.value = ""; v.disabled = false; }
+      });
+
+      // Save on this device first (never lost), then try Google Sheets in the background
+      saveRoundLocally(currentGameId, roundRecords, completedRound);
+      saveLiveState();
+      render();
+      updateLocalStatus();
+      await flushOutbox();
+    }
+
+    /* ==================== EDIT A SUBMITTED ROUND ==================== */
+    let editingRound = null;
+    let editingRecs = [];
+
+    function actionTypeOf(rec) {
+      const a = String(rec.action || "");
+      if (a.startsWith("Round Winner")) return "declare";
+      if (a.startsWith("Discontinued")) return "quit";
+      if (a.startsWith("Drop 40")) return "drop40";
+      if (a.startsWith("Drop")) return "drop";
+      return "play";
+    }
+
+    function openEditRound(rn) {
+      clearAlert();
+      editingRecs = history.filter(r => Number(r.round) === rn);
+      if (!editingRecs.length) return;
+      editingRound = rn;
+      document.getElementById("editTitle").textContent = `✏️ Edit Round ${rn}`;
+      document.getElementById("editErr").style.display = "none";
+      document.getElementById("editBody").innerHTML = editingRecs.map((r, i) => {
+        const t = actionTypeOf(r);
+        const sel = v => (t === v ? "selected" : "");
+        return `
+          <div class="er-row">
+            <strong>${escHtml(r.player)}</strong>
+            <select id="er-act-${i}" onchange="editRoundActionChange(${i})">
+              <option value="play" ${sel("play")}>Played</option>
+              <option value="declare" ${sel("declare")}>Round Winner (0)</option>
+              <option value="drop" ${sel("drop")}>Drop (+20)</option>
+              <option value="drop40" ${sel("drop40")}>Middle Drop (+40)</option>
+              <option value="quit" ${sel("quit")}>Discontinued (left game)</option>
+            </select>
+            <input type="number" inputmode="numeric" id="er-pts-${i}" min="2" max="80"
+                   value="${Number(r.points) || 0}" ${t === "play" ? "" : "disabled"} />
+          </div>`;
+      }).join("");
+      document.getElementById("editModal").hidden = false;
+    }
+
+    function closeEditRound() {
+      document.getElementById("editModal").hidden = true;
+      editingRound = null;
+      editingRecs = [];
+    }
+
+    function editRoundActionChange(i) {
+      const a = document.getElementById(`er-act-${i}`).value;
+      const inp = document.getElementById(`er-pts-${i}`);
+      if (a === "play") { inp.disabled = false; if (Number(inp.value) < MIN_ROUND_POINTS) inp.value = ""; }
+      else { inp.disabled = true; inp.value = (a === "declare" || a === "quit") ? 0 : dropPoints(a); }
+    }
+
+    function editError(msg) {
+      const e = document.getElementById("editErr");
+      e.textContent = msg; e.style.display = "block";
+    }
+
+    function saveEditRound() {
+      const picks = editingRecs.map((r, i) => ({
+        rec: r,
+        type: document.getElementById(`er-act-${i}`).value,
+        val: Number(document.getElementById(`er-pts-${i}`).value)
+      }));
+      if (picks.filter(x => x.type === "declare").length !== 1) {
+        return editError("Each round needs exactly ONE Round Winner (0 pts).");
+      }
+      for (const x of picks) {
+        if (x.type === "play" && (isNaN(x.val) || x.val < MIN_ROUND_POINTS || x.val > MAX_ROUND_POINTS)) {
+          return editError(`${x.rec.player}: points must be between ${MIN_ROUND_POINTS} and ${MAX_ROUND_POINTS}.`);
+        }
+      }
+      for (const x of picks) {
+        if (x.type === "quit" && history.some(r => r.player === x.rec.player && Number(r.round) > editingRound)) {
+          return editError(`${x.rec.player} has later rounds recorded, so they can't be set as Discontinued here.`);
+        }
+      }
+      picks.forEach(x => {
+        if (x.type === "quit") { x.rec.points = 0; x.rec.action = "Discontinued"; }
+        else if (x.type === "declare") { x.rec.points = 0; x.rec.action = "Round Winner (0 pts)"; }
+        else if (x.type === "drop") { x.rec.points = DROP_PENALTY; x.rec.action = "Drop"; }
+        else if (x.type === "drop40") { x.rec.points = MIDDLE_DROP_PENALTY; x.rec.action = "Drop 40"; }
+        else { x.rec.points = x.val; x.rec.action = "Played"; }
+      });
+      closeEditRound();
+      recomputeGameFromHistory();
+      afterHistoryChanged();
+    }
+
+    // Rebuild every running total, drop count, OUT/winner status from the round history
+    function recomputeGameFromHistory() {
+      const sorted = history.slice().sort((a, b) => Number(a.round) - Number(b.round));
+      const stat = {};
+      players.forEach(p => { stat[p.name] = { total: 0, played: 0, drops: 0 }; });
+
+      sorted.forEach(r => {
+        const st = stat[r.player] || (stat[r.player] = { total: 0, played: 0, drops: 0 });
+        const t = actionTypeOf(r);
+        if (t === "quit") { r.points = 0; r.action = "Discontinued"; }
+        st.total += Number(r.points) || 0;
+        if (t !== "quit") st.played += 1;
+        if (t !== "drop" && t !== "drop40") {
+          st.drops = 0;   // streak broken by a played/declared round
+        } else {
+          st.drops += 1;
+          r.action = (t === "drop40" ? "Drop 40" : "Drop") + ` (${st.drops}/3)`;
+        }
+        r.total = st.total;
+        r.status = t === "quit" ? "DISCONTINUED" : (st.total >= ELIMINATION_LIMIT ? "OUT (320+)" : "Active");
+        if (t === "quit") st.quit = true;
+      });
+
+      players.forEach(p => {
+        const st = stat[p.name];
+        p.total = st.total; p.roundsPlayed = st.played; p.drops = st.drops;
+        p.quit = !!st.quit;
+        p.isOut = !p.quit && st.total >= ELIMINATION_LIMIT;
+        p.isWinner = false;
+      });
+
+      gameOver = false;
+      winnerText = "";
+      if (sorted.length) {
+        const lastRound = Number(sorted[sorted.length - 1].round);
+        const lastRecs = history.filter(r => Number(r.round) === lastRound);
+        const remaining = players.filter(p => !p.isOut && !p.quit);
+        if (remaining.length === 1) {
+          const champ = remaining[0];
+          champ.isWinner = true; gameOver = true;
+          const rec = lastRecs.find(r => r.player === champ.name);
+          if (rec) rec.status = "FINAL GAME WINNER";
+          winnerText = `🏆 GAME OVER after ${lastRound} Rounds! ${champ.name} wins with ${champ.total} points!`;
+        } else if (remaining.length === 0) {
+          let inRound = players.filter(p => !p.quit && lastRecs.some(r => r.player === p.name));
+          if (!inRound.length) inRound = players.filter(p => lastRecs.some(r => r.player === p.name));
+          const lowest = Math.min(...inRound.map(p => p.total));
+          const winners = inRound.filter(p => p.total === lowest);
+          winners.forEach(w => {
+            w.isWinner = true; w.isOut = false; w.quit = false;
+            const rec = lastRecs.find(r => r.player === w.name);
+            if (rec) rec.status = "FINAL GAME WINNER (Lowest Score)";
+          });
+          gameOver = true;
+          winnerText = `🏆 GAME OVER after ${lastRound} Rounds! ${winners.map(w => w.name).join(" & ")} wins with the lowest score (${lowest} pts)!`;
+        }
+      }
+      const banner = document.getElementById("winnerBanner");
+      if (gameOver && winnerText) showWinnerBanner(winnerText);
+      else banner.style.display = "none";
+    }
+
+    function afterHistoryChanged() {
+      // 1) local archive copy
+      const rows = history.map(r => recordToRow(currentGameId, r));
+      cachedSheetRows = mergeRows(storeGet(LS.archive, []), rows);
+      storeSet(LS.archive, cachedSheetRows);
+
+      // 2) queue ONE full rewrite of this match for Google Sheets (replaces any older pending items for it)
+      const byRound = new Map();
+      history.forEach(r => {
+        if (!byRound.has(r.round)) byRound.set(r.round, []);
+        byRound.get(r.round).push(JSON.parse(JSON.stringify(r)));
+      });
+      const rounds = Array.from(byRound.entries())
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([round, records]) => ({ round, records }));
+      let outbox = storeGet(LS.outbox, []).filter(e => !(e.gameId === currentGameId && e.type !== "delete"));
+      outbox.push({ id: `${currentGameId}#replace#${Date.now()}`, type: "replace", gameId: currentGameId, rounds, queuedAt: Date.now() });
+      storeSet(LS.outbox, outbox);
+
+      saveLiveState();
+      render();
+      try { refreshArchiveKeepingFilters(); } catch (e) {}
+      updateLocalStatus();
+      flushOutbox();
+    }
+
+    /* ==================== BACKGROUND SYNC (outbox -> Google Sheets) ==================== */
+
+    function sheetConfigured() {
+      return GOOGLE_SCRIPT_URL && !GOOGLE_SCRIPT_URL.includes("YOUR_GOOGLE_APPS_SCRIPT");
+    }
+
+    function setSync(msg) {
+      document.getElementById("syncStatus").textContent = msg;
+    }
+
+    function updateLocalStatus() {
+      const pending = storeGet(LS.outbox, []).length;
+      let txt = `💾 On this device: ${cachedSheetRows.length} round record(s)`;
+      if (pending) txt += ` · ${pending} change(s) waiting to sync`;
+      if (navigator.onLine === false) txt += " · Offline";
+      if (storage.volatile) txt += " · ⚠ storage blocked (data lost when app closes)";
+      document.getElementById("localStatus").textContent = txt;
+      document.getElementById("syncNowBtn").style.display = pending ? "" : "none";
+    }
+
+    async function fetchWithTimeout(url, opts = {}, ms = 15000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+      finally { clearTimeout(t); }
+    }
+
+    let flushing = false;
+    async function flushOutbox(manual = false) {
+      if (flushing) return;
+      let outbox = storeGet(LS.outbox, []);
+      if (!outbox.length) { updateLocalStatus(); return; }
+
+      if (!sheetConfigured()) {
+        setSync("Google Sheet: URL not set — saved on this device only");
+        updateLocalStatus();
+        return;
+      }
+      if (navigator.onLine === false) {
+        setSync(`Google Sheet: Offline — ${outbox.length} change(s) saved on this device`);
+        updateLocalStatus();
+        if (manual) showAlert("You're offline. Your rounds are safe on this device and will sync automatically.");
+        return;
+      }
+
+      flushing = true;
+      let failed = false;
+      try {
+        while (outbox.length) {
+          const entry = outbox[0];
+          const isDelete = entry.type === "delete";
+          const isReplace = entry.type === "replace";
+          setSync(isDelete ? "Google Sheet: Deleting match from sheet..."
+            : isReplace ? "Google Sheet: Saving corrected scores..."
+            : `Google Sheet: Syncing Round ${entry.round}...`);
+          try {
+            await fetchWithTimeout(GOOGLE_SCRIPT_URL, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(isDelete
+                ? { action: "delete", gameId: entry.gameId }
+                : isReplace
+                  ? { action: "replace", gameId: entry.gameId, rounds: entry.rounds }
+                  : { gameId: entry.gameId, records: entry.records })
+            });
+          } catch (err) {
+            failed = true;
+            break;
+          }
+          // Re-read so rounds queued while we were sending are not overwritten
+          outbox = storeGet(LS.outbox, []).filter(x => x.id !== entry.id);
+          storeSet(LS.outbox, outbox);
+        }
+      } finally {
+        flushing = false;
+      }
+
+      if (failed) {
+        setSync(`Google Sheet: No connection — ${outbox.length} change(s) saved on this device, will retry`);
+        if (manual) showAlert("Still can't reach Google Sheets. Your rounds are safe on this device and will sync automatically.");
+      } else {
+        setSync(`Google Sheet: All rounds saved (${getFormattedDateTime()})`);
+      }
+      updateLocalStatus();
+    }
+
+    /* ==================== ARCHIVE & PLAYER HISTORY LOGIC ==================== */
+
+    async function fetchPastGames() {
+      clearAlert();
+      await flushOutbox();   // push waiting rounds first
+
+      const localRows = storeGet(LS.archive, []);
+
+      if (!sheetConfigured()) {
+        cachedSheetRows = mergeRows(localRows, []);
+        populateArchiveDropdowns();
+        renderArchiveResults();
+        setSync("Google Sheet: URL not configured — showing data saved on this device");
+        updateLocalStatus();
+        return;
+      }
+
+      setSync("Google Sheet: Loading archived history...");
+      try {
+        const res = await fetchWithTimeout(GOOGLE_SCRIPT_URL, { redirect: "follow" });
+        const data = await res.json();
+        const sheetRows = Array.isArray(data.rows) ? data.rows : [];
+
+        // Union: sheet rows + anything only stored locally (never wipes local data)
+        cachedSheetRows = mergeRows(localRows, sheetRows);
+        storeSet(LS.archive, cachedSheetRows);
+
+        populateArchiveDropdowns();
+        renderArchiveResults();
+        setSync(`Google Sheet: Synced — ${sheetRows.length} record(s) from sheet`);
+      } catch (err) {
+        // Offline / sheet unreachable: show what is on the device
+        cachedSheetRows = mergeRows(localRows, []);
+        populateArchiveDropdowns();
+        renderArchiveResults();
+        setSync("Google Sheet: Offline — showing data saved on this device");
+      }
+      updateLocalStatus();
+    }
+
+    function populateArchiveDropdowns() {
+      // 1. Unique Dates (newest first)
+      const dates = [...new Set(cachedSheetRows.map(r => r.date).filter(Boolean))].sort().reverse();
+      const dateSelect = document.getElementById("filterDateSelect");
+      dateSelect.innerHTML = '<option value="">All Dates</option>' +
+        dates.map(d => `<option value="${d}">${d}</option>`).join("");
+
+      // 2. Unique Players (alphabetical)
+      const uniquePlayers = [...new Set(cachedSheetRows.map(r => r.player).filter(Boolean))].sort();
+      const playerSelect = document.getElementById("filterPlayerSelect");
+      playerSelect.innerHTML = '<option value="">All Players</option>' +
+        uniquePlayers.map(p => `<option value="${p}">${p}</option>`).join("");
+
+      // 3. Games dropdown
+      updateGameDropdownByDate("");
+    }
+
+    function onDateFilterChange() {
+      const selectedDate = document.getElementById("filterDateSelect").value;
+      updateGameDropdownByDate(selectedDate);
+      renderArchiveResults();
+    }
+
+    function updateGameDropdownByDate(selectedDate) {
+      const gameSelect = document.getElementById("filterGameSelect");
+      const matchingRows = selectedDate
+        ? cachedSheetRows.filter(r => r.date === selectedDate)
+        : cachedSheetRows;
+
+      const gameMap = new Map();
+      matchingRows.forEach(r => {
+        if (!r.gameId) return;
+        if (!gameMap.has(r.gameId)) {
+          gameMap.set(r.gameId, {
+            gameId: r.gameId,
+            date: r.date,
+            time: r.time,
+            maxRound: Number(r.round) || 1
+          });
+        } else {
+          const g = gameMap.get(r.gameId);
+          g.maxRound = Math.max(g.maxRound, Number(r.round) || 1);
+        }
+      });
+
+      gameSelect.innerHTML = '<option value="">All Games (Matching Filter)</option>';
+      Array.from(gameMap.values()).reverse().forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.gameId;
+        opt.textContent = `${g.date} ${g.time} — ${g.gameId} (${g.maxRound} Rounds)`;
+        gameSelect.appendChild(opt);
+      });
+    }
+
+    function refreshArchiveKeepingFilters() {
+      const dateSel = document.getElementById("filterDateSelect");
+      const gameSel = document.getElementById("filterGameSelect");
+      const playerSel = document.getElementById("filterPlayerSelect");
+      const keep = { d: dateSel.value, g: gameSel.value, p: playerSel.value };
+      populateArchiveDropdowns();
+      const has = (sel, v) => [...sel.options].some(o => o.value === v);
+      if (keep.d && has(dateSel, keep.d)) dateSel.value = keep.d;
+      updateGameDropdownByDate(dateSel.value);
+      if (keep.g && has(gameSel, keep.g)) gameSel.value = keep.g;
+      if (keep.p && has(playerSel, keep.p)) playerSel.value = keep.p;
+      renderArchiveResults();
+    }
+
+    async function deleteGame(gameId) {
+      clearAlert();
+      if (gameId === currentGameId) {
+        showAlert("This match is still the current one on the Live tab. Start a New Game first, then you can delete it from the archive.");
+        return;
+      }
+      const msg = SHEET_DELETE_ENABLED
+        ? `Permanently delete ${gameId}?\n\nIt will be removed from this device and from Google Sheets. This cannot be undone.`
+        : `Delete ${gameId} from this device?\n\nThis removes the whole match from History here. A copy stays in your Google Sheet. This cannot be undone.`;
+      if (!(await askConfirm(msg))) return;
+
+      // 1) remember the deletion so a sheet sync can never bring it back
+      const dead = storeGet(LS.deleted, []);
+      if (!dead.includes(gameId)) dead.push(gameId);
+      storeSet(LS.deleted, dead);
+
+      // 2) remove from the local archive
+      cachedSheetRows = cachedSheetRows.filter(r => r.gameId !== gameId);
+      storeSet(LS.archive, cachedSheetRows);
+
+      // 3) drop its unsent rounds; optionally queue a delete for the sheet
+      let outbox = storeGet(LS.outbox, []).filter(e => e.gameId !== gameId);
+      if (SHEET_DELETE_ENABLED && sheetConfigured()) {
+        outbox.push({ id: `${gameId}#delete`, type: "delete", gameId, queuedAt: Date.now() });
+      }
+      storeSet(LS.outbox, outbox);
+
+      refreshArchiveKeepingFilters();
+      updateLocalStatus();
+      flushOutbox();
+    }
+
+    function clearArchiveFilters() {
+      document.getElementById("filterDateSelect").value = "";
+      document.getElementById("filterPlayerSelect").value = "";
+      updateGameDropdownByDate("");
+      renderArchiveResults();
+    }
+
+    function renderArchiveResults() {
+      const selectedDate = document.getElementById("filterDateSelect").value;
+      const selectedGame = document.getElementById("filterGameSelect").value;
+      const selectedPlayer = document.getElementById("filterPlayerSelect").value;
+
+      let filtered = cachedSheetRows;
+      if (selectedDate) filtered = filtered.filter(r => r.date === selectedDate);
+      if (selectedGame) filtered = filtered.filter(r => r.gameId === selectedGame);
+      if (selectedPlayer) filtered = filtered.filter(r => r.player === selectedPlayer);
+
+      // Show or hide Player Career Summary card
+      const summaryDiv = document.getElementById("playerCareerSummary");
+      if (selectedPlayer) {
+        summaryDiv.style.display = "block";
+        document.getElementById("playerSummaryTitle").textContent = `Player History Summary: ${selectedPlayer}`;
+
+        const matchesPlayed = new Set(filtered.map(r => r.gameId)).size;
+        const matchesWon = filtered.filter(r => r.status.includes("FINAL GAME WINNER")).length;
+        const roundsPlayed = filtered.filter(r => !String(r.action).toLowerCase().startsWith("discontinued")).length;
+        const roundsWon = filtered.filter(r => String(r.action).toLowerCase().startsWith("round winner")).length;
+        const totalDrops = filtered.filter(r => r.action.toLowerCase().startsWith("drop")).length;
+        const totalPtsAccumulated = filtered.reduce((sum, r) => sum + Number(r.points || 0), 0);
+
+        document.getElementById("playerStatsGrid").innerHTML = `
+          <div class="stat-box"><div class="num">${matchesPlayed}</div><div class="lbl">Matches Played</div></div>
+          <div class="stat-box"><div class="num">${matchesWon}</div><div class="lbl">Matches Won</div></div>
+          <div class="stat-box"><div class="num">${roundsPlayed}</div><div class="lbl">Total Rounds</div></div>
+          <div class="stat-box"><div class="num">${roundsWon}</div><div class="lbl">Rounds Won (0 pts)</div></div>
+          <div class="stat-box"><div class="num">${totalDrops}</div><div class="lbl">Total Drops</div></div>
+          <div class="stat-box"><div class="num">${totalPtsAccumulated}</div><div class="lbl">Career Points</div></div>
+        `;
+      } else {
+        summaryDiv.style.display = "none";
+      }
+
+      const container = document.getElementById("archiveTablesContainer");
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="empty">No archived records match the selected date or player.</p>';
+        return;
+      }
+
+      // Group filtered rows by Game ID -> Round Number
+      const gamesGrouped = new Map();
+      filtered.forEach(r => {
+        if (!gamesGrouped.has(r.gameId)) {
+          gamesGrouped.set(r.gameId, {
+            gameId: r.gameId,
+            date: r.date,
+            time: r.time,
+            rounds: new Map()
+          });
+        }
+        const gameObj = gamesGrouped.get(r.gameId);
+        const rNum = Number(r.round);
+        if (!gameObj.rounds.has(rNum)) {
+          gameObj.rounds.set(rNum, []);
+        }
+        gameObj.rounds.get(rNum).push(r);
+      });
+
+      // Render newest games first, with Round 1..N tables inside each game
+      const pendingGames = new Set(storeGet(LS.outbox, []).filter(e => e.type !== "delete").map(e => e.gameId));
+      const htmlBlocks = [];
+      Array.from(gamesGrouped.values()).reverse().forEach(game => {
+        htmlBlocks.push(`
+          <div class="match-head">
+            <span><strong>Match:</strong> ${game.gameId}</span>
+            <span><strong>Date:</strong> ${game.date}</span>
+            <span><strong>Time:</strong> ${game.time}</span>
+            ${pendingGames.has(game.gameId) ? '<span class="badge badge-warn">⏳ Not synced to Sheet yet</span>' : ''}
+            <button class="del-btn" data-game="${escHtml(game.gameId)}" onclick="deleteGame(this.dataset.game)">🗑 Delete</button>
+          </div>
+        `);
+
+        htmlBlocks.push(buildScoreSheet(Array.from(game.rounds.values()).flat()));
+      });
+
+      container.innerHTML = htmlBlocks.join("");
+    }
+
+    /* ==================== SCORE SHEET MATRIX ==================== */
+    // Players across the top (each with a "Pts" and a "Total" sub-column), one row per round.
+    // Total = previous row's total + this round's points, so it builds up round by round.
+
+    function escHtml(v) {
+      return String(v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function buildScoreSheet(rows, orderedNames, editable) {
+      const sorted = rows.slice().sort((a, b) => Number(a.round) - Number(b.round));
+      const names = (orderedNames || []).slice();
+      sorted.forEach(r => { if (!names.includes(r.player)) names.push(r.player); });
+      if (!names.length || !sorted.length) return '<p class="empty">No rounds played yet.</p>';
+
+      const byCell = new Map();
+      const last = {};
+      sorted.forEach(r => {
+        byCell.set(`${Number(r.round)}|${r.player}`, r);
+        last[r.player] = r;
+      });
+      const rounds = [...new Set(sorted.map(r => Number(r.round)))];
+
+      const head1 = names.map(n => `<th colspan="2">${escHtml(n)}</th>`).join("");
+      const head2 = names.map(() => "<th>Pts</th><th>Total</th>").join("");
+
+      const body = rounds.map(rn => {
+        const cells = names.map(n => {
+          const r = byCell.get(`${rn}|${n}`);
+          if (!r) return '<td class="pts na">—</td><td class="tot na">—</td>';
+          const pts = Number(r.points) || 0;
+          const act = String(r.action || "").toLowerCase();
+          const st = String(r.status || "");
+          let pCls = "pts" + (editable ? " editable" : ""), pTxt = `+${pts}`;
+          if (act.startsWith("round winner")) { pCls += " win"; pTxt = "🏆 0"; }
+          else if (act.startsWith("drop")) { pCls += " drop"; pTxt = `D +${pts}`; }
+          else if (act.startsWith("discontinued")) { pCls += " quit"; pTxt = "🚪 Quit"; }
+          let tCls = "tot";
+          if (st.includes("FINAL GAME WINNER")) tCls += " champ";
+          else if (st.includes("DISCONTINUED")) tCls += " quit";
+          else if (st.includes("OUT")) tCls += " out";
+          const tap = editable ? ` data-round="${rn}" onclick="openEditRound(Number(this.dataset.round))" title="Tap to correct this round"` : "";
+          if (r.starter) pTxt = `<span class="starter-mark" title="Started this round">*</span>${pTxt}`;
+          return `<td class="${pCls}"${tap}>${pTxt}</td><td class="${tCls}">${r.total}</td>`;
+        }).join("");
+        const rh = editable
+          ? `<th class="rnd editable" data-round="${rn}" onclick="openEditRound(Number(this.dataset.round))" title="Tap to correct this round">Round ${rn} ✏️</th>`
+          : `<th class="rnd">Round ${rn}</th>`;
+        return `<tr>${rh}${cells}</tr>`;
+      }).join("");
+
+      const foot = names.map(n => {
+        const r = last[n];
+        if (!r) return '<td colspan="2">—</td>';
+        const st = String(r.status || "");
+        let cls = "", tag = "";
+        if (st.includes("FINAL GAME WINNER")) { cls = "champ"; tag = " 🏆"; }
+        else if (st.includes("DISCONTINUED")) { cls = "quit"; tag = " (QUIT)"; }
+        else if (st.includes("OUT")) { cls = "out"; tag = " (OUT)"; }
+        return `<td colspan="2" class="${cls}">${r.total}${tag}</td>`;
+      }).join("");
+
+      return `
+        <div class="sheet-wrap">
+          <table class="score">
+            <thead>
+              <tr><th class="rnd" rowspan="2">Round</th>${head1}</tr>
+              <tr>${head2}</tr>
+            </thead>
+            <tbody>${body}</tbody>
+            <tfoot><tr><th class="rnd">Total</th>${foot}</tr></tfoot>
+          </table>
+        </div>
+        <p class="score-legend">Pts = points this round · Total = running total (previous total + this round) · * = player who started that round · 🏆 0 = round winner · D = drop · 🚪 = discontinued · red = out (320+) · swipe sideways for more players${editable ? " · ✏️ tap a round or any Pts cell to correct it" : ""}</p>
+      `;
+    }
+
+    /* ==================== LIVE SCOREBOARD RENDER ==================== */
+
+    async function resetGame() {
+      if (!(await askConfirm("Start a brand new game? (The current game stays saved in the History tab)"))) return;
+      currentGameId = generateGameId();
+      round = 1;
+      players = [];
+      history = [];
+      gameOver = false;
+      winnerText = "";
+      starterId = null;
+      clearAlert();
+      document.getElementById("winnerBanner").style.display = "none";
+      saveLiveState();
+      render();
+    }
+
+    function render() {
+      document.getElementById("gameIdDisplay").textContent = currentGameId;
+      document.getElementById("roundHeader").textContent = gameOver
+        ? `Game Finished (${round - 1} Rounds Played)`
+        : `Round ${round}`;
+      document.getElementById("submitRoundBtn").disabled = gameOver;
+      document.getElementById("addPlayerBtn").disabled = gameOver;
+      renderStarter();
+
+      const sortedPlayers = [...players].sort((a, b) => {
+        if (a.isWinner !== b.isWinner) return a.isWinner ? -1 : 1;
+        const ai = a.isOut || a.quit, bi = b.isOut || b.quit;
+        if (ai !== bi) return ai ? 1 : -1;
+        return a.total - b.total;
+      });
+
+      const tbody = document.getElementById("playerTable");
+      // remember what was typed/selected so re-rendering never wipes entries
+      const keep = {};
+      players.forEach(p => {
+        const a = document.getElementById(`action-${p.id}`), v = document.getElementById(`pts-${p.id}`);
+        if (a && v) keep[p.id] = { a: a.value, v: v.value };
+      });
+      tbody.innerHTML = sortedPlayers.map(p => {
+        let statusBadge = '<span class="badge badge-active">ACTIVE</span>';
+        if (p.isWinner) {
+          statusBadge = '<span class="badge badge-winner">🏆 FINAL WINNER</span>';
+        } else if (p.quit) {
+          statusBadge = '<span class="badge badge-quit">🚪 DISCONTINUED</span>';
+        } else if (p.isOut) {
+          statusBadge = '<span class="badge badge-out">OUT (320+)</span>';
+        }
+
+        const disableInputs = p.isOut || p.quit || gameOver;
+
+        return `
+          <tr>
+            <td class="name"><strong>${p.id === starterId && !disableInputs ? '<span class="starter-mark" title="Starts this round">*</span> ' : ''}${p.name}</strong></td>
+            <td data-label="Total Points"><strong>${p.total}</strong> / 320</td>
+            <td data-label="Rounds Played">${p.roundsPlayed}</td>
+            <td data-label="Continuous Drops">
+              <span class="badge ${p.drops >= 3 ? 'badge-warn' : ''}">
+                ${p.drops} / 3
+              </span>
+            </td>
+            <td data-label="Status">${statusBadge}</td>
+            <td class="ctl ${disableInputs ? 'hide-empty' : ''}" data-label="Round Action">
+              ${disableInputs ? '—' : `
+                <select id="action-${p.id}" onchange="handleActionChange(${p.id})">
+                  <option value="play">Play Round (2–80)</option>
+                  <option value="declare">Round Winner / Declare (0 pts)</option>
+                  <option value="drop">Drop (+20 pts)</option>
+                  <option value="drop40">Middle Drop (+40 pts)</option>
+                  <option value="quit">🚪 Discontinue (leave game)</option>
+                </select>
+              `}
+            </td>
+            <td class="ctl ${disableInputs ? 'hide-empty' : ''}" data-label="Points">
+              ${disableInputs ? '—' : `
+                <input type="number" inputmode="numeric" id="pts-${p.id}" min="2" max="80" placeholder="2 - 80" />
+              `}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      players.forEach(p => {
+        const k = keep[p.id];
+        if (!k) return;
+        const a = document.getElementById(`action-${p.id}`), v = document.getElementById(`pts-${p.id}`);
+        if (!a || !v) return;
+        a.value = k.a; v.value = k.v;
+        v.disabled = (k.a === "declare" || isDropAction(k.a));
+      });
+
+      const container = document.getElementById("roundTablesContainer");
+      if (history.length === 0) {
+        container.innerHTML = '<p class="empty">No rounds played yet.</p>';
+        return;
+      }
+
+      container.innerHTML = buildScoreSheet(history, players.map(p => p.name), true);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      restoreLiveState();                                    // resume the game in progress
+      cachedSheetRows = mergeRows(storeGet(LS.archive, []), []);
+      render();
+      if (cachedSheetRows.length) { populateArchiveDropdowns(); renderArchiveResults(); }
+      updateLocalStatus();
+      fetchPastGames();                                      // sends waiting rounds, then refreshes archive
+    });
+
+    // Retry sync whenever the connection might be back
+    window.addEventListener("online", () => flushOutbox());
+    window.addEventListener("offline", updateLocalStatus);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) flushOutbox(); });
+    setInterval(() => flushOutbox(), 30000);
+  </script>
+</body>
+</html>
